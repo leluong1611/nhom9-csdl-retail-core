@@ -1,6 +1,9 @@
+# nhom9-csdl-retail-core
+Đồ án Cơ sở dữ liệu K75 · Nhóm 9 · DT02
+
 > Bản bàn giao nhóm 9. [Nguồn và lịch sử](https://github.com/leluong1611/multi-branch-retail-management) · [Phân công](CONTRIBUTING.md). Chỉ chạy sau khi ghép đủ 5 phần.
 
-# DT02 · Retail Core — Quản lý bán hàng và kho đa chi nhánh
+## DT02 · Retail Core — Quản lý bán hàng và kho đa chi nhánh
 
 ## Báo cáo độc lập 021
 
