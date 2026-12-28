@@ -79,11 +79,15 @@
         }
     }
 
-    function invalidateQuote() {
-        revision++;
+    function resetQuote() {
         confirmButton.disabled = true;
         total.value = "0";
         totalDisplay.textContent = "—";
+    }
+
+    function invalidateQuote() {
+        revision++;
+        resetQuote();
         status.textContent = "";
         clearTimeout(quoteTimer);
         if ([...cart.rows].every(row => fields(row).product.value.trim() && fields(row).quantity.checkValidity()))
@@ -93,7 +97,7 @@
     async function requestQuote() {
         clearTimeout(quoteTimer);
         const quotedRevision = ++revision;
-        confirmButton.disabled = true;
+        resetQuote();
         status.textContent = "Đang kiểm tra giá…";
         try {
             const response = await fetch(quote.dataset.url, {
@@ -102,8 +106,8 @@
             if (!response.ok) throw new Error();
             const result = await response.json();
             if (quotedRevision !== revision) return;
-            total.value = result.total;
             totalDisplay.textContent = retailLookup.money(BigInt(result.total));
+            total.value = result.total;
             const stockWarning = [...cart.rows].some(row => {
                 const item = rowProducts.get(row);
                 return item && Number(fields(row).quantity.value) > item.stock;
