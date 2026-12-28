@@ -23,7 +23,7 @@ Nguồn đối chiếu: [008_business_queries.sql](../../../database/sqlserver/m
 | Q15 | Tổng tiền từng hóa đơn | Gọi hàm vô hướng `dbo.fn_TongTienHoaDon(MaHoaDon)` | 10.000 | 0 | Không lọc `TrangThai='HOAN_TAT'` (gồm cả `NHAP`/`HUY`); hóa đơn rỗng/mã sai trả `0` (**TC08 PASS**). `is_inlineable = True` trên SQL Server 2022. |
 | Q16 | Lịch sử giá `HH001` (CBR-04, CORE-06) | Temporal table `FOR SYSTEM_TIME ALL` | 1 | 1 | Mốc thời gian là **UTC (`datetime2`)**, không phải `+07:00`; dòng hiện hành có `SysEndTime='9999-12-31 23:59:59.9999999'` (**TC09 PASS**). |
 | Q17 | Doanh thu lũy kế theo chi nhánh | Window `SUM(DoanhThu) OVER (PARTITION BY MaChiNhanh ORDER BY Ngay ROWS UNBOUNDED PRECEDING)` | theo ngày | 0 | Dùng `ROWS` (chính xác và nhẹ hơn `RANGE` mặc định); reset lũy kế theo từng `MaChiNhanh`; bỏ qua ngày không phát sinh giao dịch. |
-| Q18 | Đối soát tồn kho với sổ biến động (CBR-06/07) | `LEFT JOIN` `TON_KHO` → `BIEN_DONG_KHO`, `HAVING` so sánh `SoLuongTon` vs `SUM` | 0 (khớp) | 0 | Rỗng = khớp; giả định tồn đầu = 0; tồn 0 không biến động không báo giả (**TC11 PASS**); cảnh báo 8153 khi `SUM` gặp `NULL`. |
+| Q18 | Đối soát tồn kho với sổ biến động (CBR-06/07) | `LEFT JOIN` `TON_KHO` → `BIEN_DONG_KHO`, `HAVING` so sánh `SoLuongTon` vs `SUM` | **Thiếu nhật ký** (`Q18.txt` = 0 byte) | 0 (đã chạy mới 28/12/2026) | Rỗng *khi có log chạy* mới = khớp; giả định tồn đầu = 0; tồn 0 không báo giả (**TC11 PASS** + đối soát [28/12](evidence/q18-reconciliation-2026-12-28.txt)). |
 | Q19 | Đối soát điểm thành viên (CBR-21/22) | `LEFT JOIN` `KHACH_HANG` → `LICH_SU_DIEM`, `HAVING` so sánh `SoDiemHienCo` vs `SUM` | 0 (khớp) | 0 | Tương thích Core 021 (không dùng `LoaiBienDong`); **điểm mù thật**: bỏ sót hóa đơn ≥10.000đ `INSERT` thẳng `HOAN_TAT` (**TC12 PASS**). |
 | Q20 | Thống kê phương thức thanh toán (CBR-18) | `JOIN` `THANH_TOAN` + `HOA_DON` (`HOAN_TAT`), `GROUP BY PhuongThucThanhToan` | 1 (`TIEN_MAT`, 10.000, 1.982.500.000đ) | 0 | Hóa đơn hoàn tất 0đ bị ràng buộc `CK_TT_PHUONGTHUC` ép `PhuongThucThanhToan IS NULL` → sinh dòng nhóm `NULL` (**TC13 PASS**). |
 
@@ -85,6 +85,8 @@ Trong dữ liệu thực tế, hai chi nhánh hoàn toàn có thể đặt trùn
   - Q19 cũng không kiểm tra công thức điểm `FLOOR(SoTienThanhToan / 10000.0)` hay hóa đơn khách lẻ bị tích nhầm điểm.
   - Truy vấn đối soát bổ sung đã kiểm chứng trong **TC12** bắt đúng dòng hóa đơn `25.000đ` thiếu `LICH_SU_DIEM`.
 
-## 6. Ghi chú môi trường & kết quả kiểm tra biên mới
+## 6. Ghi chú môi trường, phạm vi liên kết & kết quả kiểm tra
 
-Xem log đầy đủ tại [edge-cases-run.txt](evidence/edge-cases-run.txt): SQL Server 2022 Express `16.0.1000.6`, DB cô lập `RetailCore_ManhTest_021` (23 bảng, 144 cột, đã xóa sau khi chạy), **TC01–TC15: 15/15 PASS, 0 FAIL**, **Q01–Q20: 20/20 result set không lỗi**.
+- **Kiểm tra biên 23/12/2026** ([edge-cases-run.txt](evidence/edge-cases-run.txt)): SQL Server 2022 Express `16.0.1000.6`, DB cô lập `RetailCore_ManhTest_021` (23 bảng, 144 cột, đã xóa sau khi chạy), **TC01–TC15: 15/15 PASS, 0 FAIL**, **Q01–Q20: 20/20 result set không lỗi**.
+- **Tái kiểm & đối soát Q18 ngày 28/12/2026** ([q18-reconciliation-2026-12-28.txt](evidence/q18-reconciliation-2026-12-28.txt)): SQL Server 2022 Express `16.0.1000.6` (`DESKTOP-IURRM77\SQLEXPRESS01`), DB cô lập `RetailCore_ManhTest_Issue5` (đã xóa sau khi chạy), chạy trực tiếp 4 tệp `Q02`, `Q08`, `Q10`, `Q18`, tiêm lệch giả lập + `ROLLBACK` cho Q18 (bắt đúng 2/2 dòng lệch `DR1`, `DR2`), xác nhận **15/15 PASS**, **5/5 index**, `fn_TongTienHoaDon.is_inlineable = True`.
+- **Phạm vi liên kết**: Một số tệp nguồn như `001_foundation.sql`, `010_security.sql`, `021_loyalty_normalization.sql`, `17-core-business-rules-proposal.md`, `Q04-*.txt` và `021.txt` nằm ở kho nguồn `multi-branch-retail-management`, chưa được import sang repo `nhom9-csdl-retail-core`. Xem chi tiết `Q02/Q08/Q10/Q18` và trạng thái `Q18.txt` tại [04-q02-q08-q10-q18-va-doi-soat-q18.md](04-q02-q08-q10-q18-va-doi-soat-q18.md).
