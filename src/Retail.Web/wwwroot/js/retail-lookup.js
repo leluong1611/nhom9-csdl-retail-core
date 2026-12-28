@@ -29,18 +29,24 @@ const retailLookup = (() => {
         const list = document.getElementById(input.getAttribute("list"));
         if (!list) return;
         const term = input.value.trim();
-        const cached = cache.get(input)?.find(item => item.code === term);
-        if (cached) dispatchOption(input, cached);
         const previous = requests.get(input);
         clearTimeout(previous?.timer);
         previous?.controller.abort();
         const controller = new AbortController();
-        const warehouse = input.dataset.stockWarehouse ? document.getElementById(input.dataset.stockWarehouse)?.value.trim() : "";
+        const currentWarehouse = () => input.dataset.stockWarehouse ? document.getElementById(input.dataset.stockWarehouse)?.value.trim() : "";
+        const warehouse = currentWarehouse();
+        const cached = cache.get(input);
+        if (cached && cached.warehouse !== warehouse) {
+            cache.delete(input);
+            list.replaceChildren();
+        }
+        const match = cache.get(input)?.items.find(item => item.code === term);
+        if (match || input.dataset.stockWarehouse) dispatchOption(input, match ?? null);
         const timer = setTimeout(async () => {
             try {
                 const items = await find(input.dataset.lookup, term, controller.signal, warehouse);
-                if (input.value.trim() !== term || controller.signal.aborted || !input.isConnected) return;
-                cache.set(input, items);
+                if (currentWarehouse() !== warehouse || input.value.trim() !== term || controller.signal.aborted || !input.isConnected) return;
+                cache.set(input, { warehouse, items });
                 fillOptions(list, items);
                 dispatchOption(input, items.find(item => item.code.toLowerCase() === term.toLowerCase()) ?? null);
             } catch {
