@@ -1,0 +1,59 @@
+Server=DESKTOP-IURRM77\SQLEXPRESS01 | DB=RetailCore_ManhTest_Issue5 | SQL=16.0.1000.6 (Express Edition (64-bit)) | Compat=160 | Tables=23 | Cols=144 | fn_TongTienHoaDon_is_inlineable=1 | Date=2026-12-28 15:42:17 +07:00
+MigrationsApplied=001_foundation.sql, 002_seed_master_data.sql, 003_inbound.sql, 004_outbound.sql, 005_transfer.sql, 006_sales.sql, 007_triggers.sql, 008_views_functions.sql, 009_indexes.sql, 010_security.sql, 013_web_authentication.sql, 014_web_transactions.sql, 015_web_master_data.sql, 016_web_reporting.sql, 017_web_core_completion.sql, 018_web_final_audit.sql, 019_web_self_password.sql, 020_web_ui_read_models.sql, 021_loyalty_normalization.sql
+
+=== 1. CHAY TRUC TIEP 4 TEP TRUY VAN CUA MANH TREN SEED CORE 021 (DB CO LAP) ===
+[Q02_Doanh_thu_ngay_theo_chi_nhanh.sql] rows=0 | cols=(MaChiNhanh | Ngay | SoHoaDon | DoanhThu)
+[Q08_Xep_hang_hang_ban_chay.sql] rows=0 | cols=(MaHangHoa | SoLuong | Hang)
+[Q10_Hang_con_o_tat_ca_kho_dang_hoat_dong.sql] rows=0 | cols=(MaHangHoa)
+Warning: Null value is eliminated by an aggregate or other SET operation.
+[Q18_Doi_soat_ton_kho_voi_so_bien_dong.sql] rows=0 | cols=(MaKho | MaHangHoa | SoLuongTon | SoLuongSoCai)
+
+=== 2. DOI SOAT Q18 CHI TIET (PHAN BIET 0 DONG LECH VOI THIEU NHAT KY CHAY) ===
+CleanSeed: TON_KHO=500, BIEN_DONG_KHO=0, TON_KHO_khac_0=0
+Warning: Null value is eliminated by an aggregate or other SET operation.
+[Q18_clean_seed] rows=0 | cols=(MaKho | MaHangHoa | SoLuongTon | SoLuongSoCai)
+Warning: Null value is eliminated by an aggregate or other SET operation.
+[Q18_injected_mismatch_rolled_back] rows=2 | cols=(MaKho | MaHangHoa | SoLuongTon | SoLuongSoCai)
+  KH01 | TC_Q18_DR1 | 5 | 0
+  KH01 | TC_Q18_DR2 | 7 | 10
+Warning: Null value is eliminated by an aggregate or other SET operation.
+[Q18_after_rollback] rows=0 | cols=(MaKho | MaHangHoa | SoLuongTon | SoLuongSoCai)
+
+=== 3. CHAY LAI SCRIPT KIEM TRA BIEN manh_query_edge_cases.sql ===
+=== BẮT ĐẦU KIỂM TRA TRƯỜNG HỢP BIÊN CORE 021 ===
+Warning: Null value is eliminated by an aggregate or other SET operation.
+PASS TC01 Q03: ON giữ đúng hàng chỉ có hóa đơn NHAP (1), WHERE làm mất dòng (0).
+Warning: Null value is eliminated by an aggregate or other SET operation.
+Warning: Null value is eliminated by an aggregate or other SET operation.
+PASS TC02 Q04: GROUP BY cũ gộp còn 1 dòng; Q04 hiện tại tách đúng A=15000, B=30000; INNER JOIN ẩn C=0.
+PASS TC03 Q06: Đồng giá trả 0; hàng ngừng bán (50000) kéo TB=30000 và tự xuất hiện trong kết quả.
+PASS TC04 Q07 (phát hiện hạn chế thật): mã 'TCA/TCB' bị lọc nhầm bởi CHARINDEX và chu trình mồ côi CYC1<->CYC2 bị bỏ sót.
+Warning: Null value is eliminated by an aggregate or other SET operation.
+PASS TC05 Q08: Đồng hạng (5,5,2) cho DENSE_RANK=2 khác RANK=3.
+PASS TC06 Q09: NOT EXISTS trả đúng 1 khi có khách lẻ NULL; NOT IN bị bẫy NULL trả 0.
+PASS TC07 Q10: Có chốt EXISTS trả 0; bỏ chốt bị chân lý rỗng trả nhầm 100 mặt hàng.
+PASS TC08 Q15/fn_TongTienHoaDon: Hóa đơn rỗng và mã không tồn tại đều trả 0 (không NULL).
+PASS TC09 Q16/fn_GiaTaiThoiDiem: Giá tại mốc UTC=12000, giá mới=13000, số phiên bản=2.
+PASS TC10 vw_DoanhThuNgay: 2026-06-15 18:30 UTC được quy đúng sang ngày VN 2026-06-16.
+Warning: Null value is eliminated by an aggregate or other SET operation.
+PASS TC11 Q18: Tồn 0 không báo giả; tồn 5 thiếu biến động bị phát hiện (1 dòng lệch).
+Warning: Null value is eliminated by an aggregate or other SET operation.
+PASS TC12 Q19 (điểm mù thật): Q19 bắt được DRFT=1 nhưng bỏ sót hóa đơn 25k INSERT thẳng HOAN_TAT (0=0); truy vấn đề xuất bắt được 1.
+PASS TC13 Q20: Hóa đơn 0 đồng được gom vào nhóm PhuongThucThanhToan IS NULL.
+PASS TC14 Views & Perms: vw_DanhMucCongKhai lọc hàng ngừng KD; db_readonly chỉ đọc view công khai; db_app không đọc trực tiếp HOA_DON.
+PASS TC15 Indexes: Đủ 5/5 nonclustered index của migration 009.
+=== TỔNG KẾT: PASS=15 | FAIL=0 ===
+
+=== 4. KIEM CHUNG 5 INDEX VA VIEW/FUNCTION METADATA ===
+[ObjectsMeta] rows=5 | cols=(TableName | IndexName | type_desc)
+  BIEN_DONG_KHO | IX_BDK_KHO_HH_TIME | NONCLUSTERED
+  CHI_TIET_HOA_DON | IX_CTHD_HH | NONCLUSTERED
+  HOA_DON | IX_HD_CN_TIME | NONCLUSTERED
+  PHIEU_CHUYEN_KHO | IX_PCK_DICH_STATUS | NONCLUSTERED
+  PHIEU_NHAP | IX_PN_KHO_TIME | NONCLUSTERED
+[ObjectsMeta] rows=5 | cols=(name | type_desc | is_inlineable)
+  fn_GiaTaiThoiDiem | SQL_INLINE_TABLE_VALUED_FUNCTION | True
+  fn_TongTienHoaDon | SQL_SCALAR_FUNCTION | True
+  vw_DanhMucCongKhai | VIEW | False
+  vw_DoanhThuNgay | VIEW | False
+  vw_TonKho | VIEW | False
