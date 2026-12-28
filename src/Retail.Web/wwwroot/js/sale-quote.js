@@ -122,6 +122,8 @@
 
     search.addEventListener("input", () => {
         searchRequest?.abort();
+        results.replaceChildren();
+        resultStatus.textContent = "Đang tìm hàng hóa…";
         clearTimeout(searchTimer);
         searchTimer = setTimeout(showProducts, 220);
     });
@@ -132,8 +134,14 @@
         invalidateQuote();
     });
     form.addEventListener("retail:rows-changed", invalidateQuote);
-    document.getElementById("Customer").addEventListener("retail:option", event => {
-        document.getElementById("pos-customer").textContent = event.detail?.name ?? "Để trống nếu là khách lẻ.";
+    const customer = document.getElementById("Customer");
+    const customerLabel = document.getElementById("pos-customer");
+    customer.addEventListener("input", () => {
+        customerLabel.textContent = customer.value.trim() ? "Đang tìm thành viên…" : "Để trống nếu là khách lẻ.";
+    });
+    customer.addEventListener("retail:option", event => {
+        customerLabel.textContent = event.detail?.name ??
+            (customer.value.trim() ? "Chưa xác nhận được thành viên. Kiểm tra lại mã." : "Để trống nếu là khách lẻ.");
     });
     quote.addEventListener("click", requestQuote);
     showProducts();
