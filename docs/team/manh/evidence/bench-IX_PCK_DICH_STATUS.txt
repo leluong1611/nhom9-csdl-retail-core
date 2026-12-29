@@ -1,0 +1,41 @@
+=== BENCHMARK IX_PCK_DICH_STATUS ON dbo.PHIEU_CHUYEN_KHO (10.000 rows) ===
+Environment: DESKTOP-IURRM77\SQLEXPRESS01 | SQL 16.0.1000.6 (Express Edition (64-bit)) | Compat=160 | DB=MultiBranchRetailCore_Perf_20261230 | UTC=2026-12-29T17:43:39.9299503Z
+Distribution for MaKhoDich='KH02':
+  KH02 | CHO_XU_LY | 20
+  KH02 | DANG_CHUYEN | 40
+  KH02 | HOAN_TAT | 1800
+  KH02 | HUY | 60
+  KH02 | NHAP | 80
+
+INDEX_CHECK_BEFORE: 0
+
+--- BEFORE - Query A (Selective: MaKhoDich=KH02 AND TrangThai IN DANG_CHUYEN,CHO_XU_LY) ---
+run=1 (warmup) | rows=60 | logical_reads=122 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=8.34
+run=2 | rows=60 | logical_reads=122 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=7.16
+run=3 | rows=60 | logical_reads=122 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=5.7
+run=4 | rows=60 | logical_reads=122 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=5.76
+PLAN_XML: SubTreeCost=0.10243 | EstRows=134.164 | ActRows=60 | GrantedKB=0 | Ops=[Clustered Index Scan([PK_PHIEU_CHUYEN_KHO], EstRows=134.164, EstIO=0.0912731, EstCPU=0.011157)] | Residual=[[MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_CHUYEN_KHO].[MaKhoDich]='KH02' AND ([MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_CHUYEN_KHO].[TrangThai]='CHO_XU_LY' OR [MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_CHUYEN_KHO].[TrangThai]='DANG_CHUYEN')] | MissingIdx=[Impact=83.7885% [PHIEU_CHUYEN_KHO]]
+
+--- BEFORE - Query B (Q13 no MaKhoDich prefix) ---
+run=1 (warmup) | rows=300 | logical_reads=122 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=10.21
+run=2 | rows=300 | logical_reads=122 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=7.25
+run=3 | rows=300 | logical_reads=122 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=9
+run=4 | rows=300 | logical_reads=122 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=9.44
+PLAN_XML: SubTreeCost=0.10243 | EstRows=300 | ActRows=300 | GrantedKB=0 | Ops=[Clustered Index Scan([PK_PHIEU_CHUYEN_KHO], EstRows=300, EstIO=0.0912731, EstCPU=0.011157)] | Residual=[[MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_CHUYEN_KHO].[TrangThai]='CHO_XU_LY' OR [MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_CHUYEN_KHO].[TrangThai]='DANG_CHUYEN'] | MissingIdx=[Impact=73.2162% [PHIEU_CHUYEN_KHO]]
+
+INDEX_CHECK_AFTER: 1
+INDEX_PHYSICAL_LEAF: IX_PCK_DICH_STATUS | 2 | 65 | 10000 | 520
+
+--- AFTER - Query A (Selective: MaKhoDich=KH02 AND TrangThai IN DANG_CHUYEN,CHO_XU_LY) ---
+run=1 (warmup) | rows=60 | logical_reads=7 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=4.25
+run=2 | rows=60 | logical_reads=7 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.81
+run=3 | rows=60 | logical_reads=7 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.84
+run=4 | rows=60 | logical_reads=7 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.57
+PLAN_XML: SubTreeCost=0.00342958 | EstRows=134.164 | ActRows=60 | GrantedKB=0 | Ops=[Index Seek([IX_PCK_DICH_STATUS], EstRows=134.164, EstIO=0.003125, EstCPU=0.00030458)] | Residual=[] | MissingIdx=[]
+
+--- AFTER - Query B (Q13 no MaKhoDich prefix) ---
+run=1 (warmup) | rows=300 | logical_reads=67 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=7.52
+run=2 | rows=300 | logical_reads=67 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=8.2
+run=3 | rows=300 | logical_reads=67 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=8.49
+run=4 | rows=300 | logical_reads=67 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=8.64
+PLAN_XML: SubTreeCost=0.0616894 | EstRows=300 | ActRows=300 | GrantedKB=0 | Ops=[Index Scan([IX_PCK_DICH_STATUS], EstRows=300, EstIO=0.0505324, EstCPU=0.011157)] | Residual=[[MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_CHUYEN_KHO].[TrangThai]='CHO_XU_LY' OR [MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_CHUYEN_KHO].[TrangThai]='DANG_CHUYEN'] | MissingIdx=[Impact=57.736% [PHIEU_CHUYEN_KHO]]
