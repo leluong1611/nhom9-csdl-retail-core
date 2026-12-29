@@ -1,0 +1,34 @@
+2026-12-30 Â· Retail Core 021 Â· PR #13 Temporal & Main Integration Verification
+Server: SQL Server 2022 Developer Edition (64-bit) 16.0.1000.6 (isolated local instance)
+Isolated Test DBs: RetailCore021_VanTest, RetailCore021_VanTest_Fault (dropped after fault checks)
+Protected containers/DB untouched: retail-public09-web-1, retail-public09-sql-1, retail-public09-gateway-1, retail-ssms, MultiBranchRetailCore_Test
+
+1. Core 021 Catalog & Seed Baseline (RetailCore021_VanTest)
+Migrations=19 (001..010, 013..021) | Tables=24 | Columns=146 | PK=23 | FK=39 | UQ=10 | UX_Filtered=4 | CHECK=37 | DEFAULT=22 | Triggers=2
+Seed: CHI_NHANH=5, DANH_MUC=10, HANG_HOA=100, HANG_HOA_HISTORY=0, NHAT_KY_HE_THONG=0, KHO_HANG=5, TON_KHO=500
+HANG_HOA temporal_type=2 (SYSTEM_VERSIONED_TEMPORAL_TABLE)
+
+2. Live Harness Execution on Clean Seed
+- 04_edge_case_harness.sql: 9/9 PASS (EC-01..EC-09; EC-09 hist=2, zeroLen=1) | POST_CHECK_CLEAN=PASS (DanhMuc=10, HangHoa=100, History=0)
+- 05_q01_q06_q07_q16_edge_cases.sql: 15/15 PASS + POST_CHECK_CLEAN=PASS
+  * Q16-EC2A: all=3, zeroLen=0 (PASS)
+  * Q16-EC2B: all=4, zeroLen=0, physicalZero16000=1 (PASS - FOR SYSTEM_TIME ALL hides zero-length row; dbo.HANG_HOA_HISTORY holds 1 row GiaBan=16000 with SysStartTime=SysEndTime)
+  * Q16-EC3: cur=0, all=4 (PASS)
+  * POST_CHECK_CLEAN: CN=5,DM=10,HH=100,Hist=0,AuditTest=0,Kho=5,TK=500,badFK=0,temp=SYSTEM_VERSIONED_TEMPORAL_TABLE (PASS)
+
+3. Guard & Fault-Injection Verification (RetailCore021_VanTest_Fault & tempdb)
+- DB name guard (tempdb): Msg 54000 blocked execution on both 04 and 05 (PASS)
+- Session guard (IMPLICIT_TRANSACTIONS ON): Msg 54090 blocked execution (PASS)
+- Duplicate fixture key ('HH001' with pre-existing current + history + audit):
+  * Both 04 (EC-09) and 05 (Q16-EC2/3) threw ERR 54092 ('Fixture key already in use.'), @owned remained 0, cleanup skipped.
+  * Post-check: HH001_Cur=1 (GiaBan=4600), HH001_Hist=1, HH001_Audit=1, TotalHH=100, SYSTEM_VERSIONED_TEMPORAL_TABLE intact (0 data loss) (PASS)
+- Mid-cleanup failure & atomic rollback (injected Msg 54099 after SYSTEM_VERSIONING=OFF and DELETEs):
+  * Both 04 and 05 caught error, rolled back transaction atomically, printed 'Cleanup failed for <fixture>', and re-threw Msg 54099.
+  * Post-check: temporal_type=2 (SYSTEM_VERSIONED_TEMPORAL_TABLE) restored ON immediately, history_table_id intact, seed rows intact (PASS)
+
+4. Main Integration Checks (aa24f6f + PR #13)
+- dotnet build src/Retail.Web/Retail.Web.csproj -c Release: PASS (0 Warning(s), 0 Error(s))
+- dotnet build src/Retail.Web/tests/Retail.SqlTests/Retail.SqlTests.csproj -c Release: PASS (0 Warning(s), 0 Error(s))
+- docker compose config --quiet: PASS (exit 0)
+- Active Web & SQL health (read-only): retail-public09-web-1 healthy (/health/ready exit 0), retail-public09-sql-1 healthy, GET http://127.0.0.1:5139/Account/Login HTTP 200
+- Docs & secrets audit: cross-PR links on main/docs/report/k75, docs/release-readiness, docs/team/van 0 broken; 0 tracked secrets/.env/.bak
