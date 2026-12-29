@@ -1,0 +1,18 @@
+﻿QueryCode CaseId Scenario Expected Actual Status
+--------- ------ -------- -------- ------ ------
+Q01 Q01-EC1 HANG_HOA moi khong co dong TON_KHO rows=0 (INNER JOIN bo sot) rows=0 PASS
+Q01 Q01-EC2 HANG_HOA TrangThai=0 van xuat hien trong vw_TonKho rows=5 (khong loc TrangThai) rows=5 PASS
+Q01 Q01-EC3 KHO_HANG TrangThai=0 van xuat hien trong vw_TonKho rows=100 (khong loc TrangThai kho) rows=100 PASS
+Q06 Q06-EC1 Danh muc chi co 1 mat hang (GiaBan = AVG) rows=0 (dau > chat) rows=0 PASS
+Q06 Q06-EC2 Hai mat hang bang gia (khong vuot AVG) rows=0 rows=0 PASS
+Q06 Q06-EC3 Kieu tra ve AVG(GiaBan) voi decimal(18,0) decimal scale=6 (cat cut o so le thu 6: 1.666666) decimal scale=6 val=1.666666 PASS
+Q06 Q06-EC4 Danh muc cha khong co hang hoa (DM01/DM05/DM08) rows=0 (khong loi) rows=0 PASS
+Q06 Q06-EC5 Hang TrangThai=0 van tinh vao AVG va ket qua Q06 HH_Q06_5A (khong loc TrangThai) HH_Q06_5A PASS
+Q07 Q07-EC1 Chu trinh tach roi CYC1<->CYC2 trong Q07 visible=0 (bi bo sot vi khong co goc NULL) visible=0 PASS
+Q07 Q07-EC2 Nhanh sau 3 cap (L0->L1->L2->L3) Cap=3, /Q07_L0/Q07_L1/Q07_L2/Q07_L3/ Cap=3, /Q07_L0/Q07_L1/Q07_L2/Q07_L3/ PASS
+Q07 Q07-EC3 Cay sau 101 cap vuot MAXRECURSION 100 Error 530 Error 530 PASS
+Q16 Q16-EC1 MaHangHoa khong ton tai trong FOR SYSTEM_TIME ALL rows=0 (khong loi) rows=0 PASS
+Q16 Q16-EC2A 3 giao dich rieng (INSERT, UPDATE 12000, UPDATE 15000) all=3, zeroLen=0 all=3, zeroLen=0 PASS
+Q16 Q16-EC2B Them 2 UPDATE trong cung 1 TX (ghi nhan thuc te khong gia dinh) all IN (4,5) (16000 co the bi gop hoac zeroLen) all=4, zeroLen=0 PASS
+Q16 Q16-EC3 Sau khi DELETE hang hoa, lich su van con trong FOR SYSTEM_TIME ALL cur=0, all>=4 cur=0, all=4 PASS
+POST POST_CHECK_CLEAN Xac nhan DB sach va Temporal/FK nguyen ven sau test CN=5,DM=10,HH=100,Hist=0,AuditTest=0,Kho=5,TK=500,badFK=0 CN=5,DM=10,HH=100,Hist=0,AuditTest=0,Kho=5,TK=500,badFK=0,temp=SYSTEM_VERSIONED_TEMPORAL_TABLE PASS

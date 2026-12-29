@@ -1,0 +1,90 @@
+﻿=== LIVE CHECK Q01, Q06, Q07, Q16 on .\SQLEXPRESS01 / RetailCore021_VanTest ===
+sql_version db_name
+----------- -------
+Microsoft SQL Server 2019 (RTM) - 15.0.2000.5 (X64) 
+	Sep 24 2019 13:48:23 
+	Copyright (C) 2019 Microsoft Corporation
+	Express Edition (64-bit) on Windows 10 Home Single Language 10.0 <X64> (Build 26300: ) (Hypervisor)
+ RetailCore021_VanTest
+
+--- Q01 (dbo.vw_TonKho): stats + TOP 10 ---
+total_rows distinct_kho distinct_hh zero_ton_rows
+---------- ------------ ----------- -------------
+500 5 100 500
+MaChiNhanh MaKho MaHangHoa TenHangHoa SoLuongTon GiaBan
+---------- ----- --------- ---------- ---------- ------
+CN01 KH01 HH001 Mì tôm chua cay 0 4500
+CN01 KH01 HH002 Mì bò hầm 0 6000
+CN01 KH01 HH003 Mì gà nấm 0 5500
+CN01 KH01 HH004 Mì hải sản 0 7000
+CN01 KH01 HH005 Mì trộn cay 0 12000
+CN01 KH01 HH006 Mì ly thịt bò 0 15000
+CN01 KH01 HH007 Mì ly hải sản 0 16000
+CN01 KH01 HH008 Phở bò ăn liền 0 9000
+CN01 KH01 HH009 Phở gà ăn liền 0 8500
+CN01 KH01 HH010 Bún riêu ăn liền 0 8000
+
+--- Q06 (full result, actual query file) ---
+MaHangHoa GiaBan
+--------- ------
+HH005 12000
+HH006 15000
+HH007 16000
+HH014 18000
+HH015 25000
+HH016 35000
+HH017 18000
+HH019 22000
+HH020 20000
+HH026 18000
+HH029 25000
+HH030 32000
+HH031 28000
+HH037 35000
+HH039 42000
+HH040 55000
+HH042 38000
+HH052 15000
+HH056 15000
+HH057 18000
+HH058 18000
+HH059 17000
+HH060 20000
+HH061 18000
+HH062 14000
+HH063 16000
+HH064 15000
+HH071 36000
+HH072 36000
+HH078 28000
+HH079 45000
+HH080 65000
+HH081 45000
+HH082 75000
+HH083 55000
+HH085 42000
+HH088 45000
+HH094 32000
+HH095 45000
+HH096 38000
+HH100 35000
+
+--- Q07 (full result, actual query file) ---
+MaDanhMuc TenDanhMuc MaDanhMucCha Cap DuongDan
+--------- ---------- ------------ --- --------
+DM01 Thực phẩm NULL 0 /DM01/
+DM05 Đồ uống NULL 0 /DM05/
+DM08 Hàng tiêu dùng NULL 0 /DM08/
+DM09 Chăm sóc cá nhân DM08 1 /DM08/DM09/
+DM10 Đồ dùng gia đình DM08 1 /DM08/DM10/
+DM06 Nước giải khát DM05 1 /DM05/DM06/
+DM07 Sữa và sản phẩm từ sữa DM05 1 /DM05/DM07/
+DM02 Mì và thực phẩm khô DM01 1 /DM01/DM02/
+DM03 Bánh kẹo DM01 1 /DM01/DM03/
+DM04 Thực phẩm đóng hộp DM01 1 /DM01/DM04/
+
+--- Q16 (full result, actual query file) ---
+MaHangHoa GiaBan SysStartTime SysEndTime
+--------- ------ ------------ ----------
+HH001 4500 2026-12-25 06:51:44.7920060 9999-12-31 23:59:59.9999999
+
