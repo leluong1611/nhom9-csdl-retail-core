@@ -1,6 +1,6 @@
 # Retail Core 020 · Bàn giao sau đồng bộ ngày 15/12/2026
 
-> **Mốc lịch sử Core 020.** Các số liệu 18 migration và cổng 5121 bên dưới thuộc lần kiểm tra cũ. [Biên bản Core 021](../report/k75/evidence/integration-021.txt) ngày 21/12/2026 dùng cổng 5122. Bản tích hợp có 11 migration nền và 8 migration Web. Chưa chạy lại trên bản gộp ngày 30/12/2026.
+> **Mốc lịch sử Core 020.** Các số liệu 18 migration và cổng 5121 bên dưới thuộc lần kiểm tra cũ. [Biên bản Core 021](../report/k75/evidence/integration-021.txt) ngày 21/12/2026 dùng cổng 5122. Bản tích hợp có 11 migration nền và 8 migration Web; ngày 30/12/2026 đã kiểm chứng lại build .NET, catalog 021 (19 migration, 24 bảng, 146 cột, 23 PK, 39 FK), kết nối Web–SQL và bộ kiểm thử Temporal PR #13 trên SQL Server 2022 Developer cô lập ([minh chứng](../team/van/evidence/08_pr13_temporal_verification.txt)), không chạy lại smoke/Testcontainers đã PASS ở mốc 021.
 
 [Nhánh simplify/core-system](https://github.com/leluong1611/multi-branch-retail-management/tree/simplify/core-system) · [Draft PR #9 vào main](https://github.com/leluong1611/multi-branch-retail-management/pull/9)
 

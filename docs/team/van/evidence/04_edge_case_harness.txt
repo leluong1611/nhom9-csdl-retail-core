@@ -1,4 +1,4 @@
-﻿CaseId CaseName Expected Actual Status
+CaseId CaseName Expected Actual Status
 ------ -------- -------- ------ ------
 EC-01 CK_DANHMUC_CHA cho phep chu trinh 2 cap; CTE phat hien duoc Cycles >= 2 Cycles = 2 PASS
 EC-02 DANH_MUC tu tro chinh no phai bi chan (547) Error 547 Error 547 PASS

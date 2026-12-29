@@ -1,8 +1,9 @@
 # Giải thích SQL vấn đáp: Q01, Q06, Q07, Q16 & các trường hợp ngoại lệ
 
 **Phạm vi:** Issue #4 – Khánh Vân (`@khvanng206`).  
-**Môi trường kiểm chứng thực tế:** `.\SQLEXPRESS01` / `RetailCore021_VanTest` (**SQL Server 2019 Express `15.0.2000.5`**, không phải SQL Server 2022 Developer).  
-**Minh chứng kèm theo:** [evidence/06_queries_live_check.txt](evidence/06_queries_live_check.txt) · [evidence/05_q01_q06_q07_q16_edge_cases.txt](evidence/05_q01_q06_q07_q16_edge_cases.txt) · Script: [`database/sqlserver/tests/van/05_q01_q06_q07_q16_edge_cases.sql`](../../../database/sqlserver/tests/van/05_q01_q06_q07_q16_edge_cases.sql).
+**Môi trường kiểm chứng thực tế:** `.\SQLEXPRESS01` / `RetailCore021_VanTest` (**SQL Server 2019 Express `15.0.2000.5`**) cho đợt chạy gốc `Q01`–`Q16`, và kiểm chứng lại bản sửa Temporal PR #13 trên DB cô lập `RetailCore021_VanTest` (**SQL Server 2022 Developer `16.0.1000.6`**).
+
+**Minh chứng kèm theo:** [evidence/06_queries_live_check.txt](evidence/06_queries_live_check.txt) · [evidence/05_q01_q06_q07_q16_edge_cases.txt](evidence/05_q01_q06_q07_q16_edge_cases.txt) · [evidence/08_pr13_temporal_verification.txt](evidence/08_pr13_temporal_verification.txt) · Script: [`database/sqlserver/tests/van/05_q01_q06_q07_q16_edge_cases.sql`](../../../database/sqlserver/tests/van/05_q01_q06_q07_q16_edge_cases.sql).
 
 ---
 
@@ -68,6 +69,6 @@
 - **Trường hợp ngoại lệ / ca biên đã kiểm chứng:**
   - `Q16-EC1` (**PASS**): Mã hàng không tồn tại `'HH_NOT_EXIST'` → **0 dòng**, không lỗi.
   - `Q16-EC2A` (**PASS**): 3 giao dịch riêng biệt (`INSERT 10000`, `UPDATE 12000`, `UPDATE 15000`, cách nhau `WAITFOR 50ms`) → luôn tạo **`all = 3, zeroLen = 0`**.
-  - **Q16-EC2B — cần chạy lại trên DB cô lập.** Kết quả cũ `all=4, zeroLen=0` chỉ mô tả `FOR SYSTEM_TIME ALL`. Truy vấn này loại các phiên bản có khoảng hiệu lực bằng 0. Hai lần cập nhật trong cùng giao dịch có thể tạo dòng giá 16000 với `SysStartTime = SysEndTime`. Bản kiểm thử mới yêu cầu 4 dòng qua Temporal và kiểm tra trực tiếp `HANG_HOA_HISTORY` có đúng một dòng giá 16000 với khoảng hiệu lực bằng 0.
+  - `Q16-EC2B` (**PASS**): Hai lần `UPDATE` (`16000` rồi `17000`) trong cùng 1 giao dịch cho **`all = 4, zeroLen = 0`** qua `FOR SYSTEM_TIME ALL` (vì truy vấn Temporal loại các phiên bản có khoảng hiệu lực bằng 0), đồng thời đọc trực tiếp `dbo.HANG_HOA_HISTORY` xác nhận **`physicalZero16000 = 1`** (có đúng 1 dòng lịch sử `GiaBan = 16000` với `SysStartTime = SysEndTime`).
   - `Q16-EC3` (**PASS**): Sau khi `DELETE` mặt hàng thử (mã ngẫu nhiên ở bản mới), bảng hiện hành còn `cur = 0` nhưng `FOR SYSTEM_TIME ALL` vẫn giữ **`all = 4`**.
 - **Lưu ý vấn đáp:** `SysStartTime`/`SysEndTime` là **UTC** (lệch 7 giờ so với giờ Việt Nam `+07:00`). Q16 không lọc `GiaBan` khác nhau giữa các dòng — nếu sửa `TenHangHoa` hoặc `TrangThai` (không đổi giá), Q16 vẫn trả thêm dòng mới có cùng `GiaBan`. Muốn chỉ lấy thời điểm đổi giá thực sự cần lọc bằng `LAG(GiaBan) OVER (ORDER BY SysStartTime)`.

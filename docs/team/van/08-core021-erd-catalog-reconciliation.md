@@ -15,7 +15,7 @@
 | Foreign Key (`FK`) | 39 | **39** | **39** | Khớp hoàn toàn (40 cột FK; duy nhất `FK_BDK_TONKHO` ghép 2 cột). Cả 39 FK là `NO_ACTION`. |
 | Unique Constraint (`UQ`) | 10 | 10 | **10** | Khớp hoàn toàn. |
 | Filtered Unique Index (`UX`) | 4 | 4 | **4** | `UX_BDK_BAN/CHUYEN/NHAP/XUAT` (`WHERE ... IS NOT NULL`). |
-| `CHECK` constraint | **38** | *(không vẽ trực quan)* | **37** | Migration `021_loyalty_normalization.sql` (đang ở nhánh `feature/luong` PR #1, chưa merge vào `main`) xóa `CK_LSD_LOAI` cùng cột `LoaiBienDong`. |
+| `CHECK` constraint | **38** | *(không vẽ trực quan)* | **37** | Migration `021_loyalty_normalization.sql` (ở PR #1 lúc đối chiếu mốc `1d93efd`, đã gộp vào `main` tại `aa24f6f`) xóa `CK_LSD_LOAI` cùng cột `LoaiBienDong`. |
 | `DEFAULT` constraint | 22 | *(không vẽ trực quan)* | **22** | Bỏ `DEFAULT` của `LICH_SU_DIEM.LoaiBienDong` ở `021`, nhưng cộng thêm `DEFAULT` của `WebComposeMigration.AppliedAt` nên tổng vẫn là 22. |
 | Trigger DML | 0 *(nằm ở migration sau)* | *(không vẽ trực quan)* | **2** | `trg_HoaDon_TichDiem`, `trg_HangHoa_Audit`. |
 
@@ -25,7 +25,7 @@
 
 Sau khi đồng bộ `feature/van` với `origin/main` (`1d93efd`):
 - Các tệp migration `001_foundation.sql`, `002_seed_master_data.sql`, `008_business_queries.sql`, `008_views_functions.sql`, `009_benchmark.sql`, `009_indexes.sql`, `011_large_dataset.sql` đã có sẵn trên `main`/`feature/van`.
-- Các migration ứng dụng **`014`–`021`** (trong đó có `021_loyalty_normalization.sql`) hiện nằm ở nhánh **`origin/feature/luong` (PR #1 chưa merge)**, **không** nằm trên `main` hay `feature/van`.
+- Ở thời điểm đồng bộ `1d93efd`, các migration ứng dụng **`014`–`021`** (trong đó có `021_loyalty_normalization.sql`) nằm ở nhánh `origin/feature/luong` (PR #1); từ mốc gộp `aa24f6f` ngày 30/12/2026, đủ 19 migration (`001`–`010`, `013`–`021`) đã có trên `main`.
 - Do đó, nếu chạy riêng `001_foundation.sql` trên `main` sẽ nhận được **38 `CHECK` và cột `LICH_SU_DIEM.LoaiBienDong`** (mốc `001`), còn catalog **Core 021** đầy đủ trên DB cô lập `RetailCore021_VanTest` có **37 `CHECK` và không còn `LoaiBienDong`**.
 
 ---
