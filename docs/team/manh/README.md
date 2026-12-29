@@ -1,6 +1,6 @@
 # Hồ sơ SQL, View/Function & Hiệu năng — Mạnh (Nhóm 9 · CSDL K75)
 
-Liên quan: **Issue #5** · Nhánh gốc: `simplify/core-system` · Nhánh làm việc: `feature/manh-sql-performance` · Nền schema: **Retail Core 021** (SQL Server 2022).
+Liên quan: **Issue #5** · [Phân công nhóm 9](../../../PHAN-CONG.md) · Nhánh gốc: `main` · Nhánh làm việc: `feature/manh` (đã đồng bộ với `main` tại `1d93efd` sau khi PR #2 merge) · Nền schema: **Retail Core 021** (SQL Server 2022).
 
 ## Cấu trúc hồ sơ
 
@@ -9,7 +9,9 @@ Liên quan: **Issue #5** · Nhánh gốc: `simplify/core-system` · Nhánh làm 
 | [01-query-view-function-review.md](01-query-view-function-review.md) | Rà soát Q01–Q20 theo yêu cầu nghiệp vụ, phân tích 8 kỹ thuật SQL, kiểm tra 3 View & Function (gồm cả iTVF web), phân tích sâu Q04/Q18/Q19 và kết quả biên TC01–TC15 |
 | [02-index-benchmark-plan-analysis.md](02-index-benchmark-plan-analysis.md) | Phân tích 5 Index migration 009, đối chiếu Execution Plan XML & benchmark trước/sau của 3 truy vấn, giải thích logical reads/CPU/cost, đề xuất cải tiến có căn cứ |
 | [03-defense-qa.md](03-defense-qa.md) | 15 câu hỏi vấn đáp trọng tâm + đáp án ngắn gọn dựa trên số liệu thật để Mạnh tự bảo vệ |
+| [04-q02-q08-q10-q18-va-doi-soat-q18.md](04-q02-q08-q10-q18-va-doi-soat-q18.md) | Giải thích chi tiết 4 câu SQL vấn đáp ([Q02](../../../database/sqlserver/queries/Q02_Doanh_thu_ngay_theo_chi_nhanh.sql), [Q08](../../../database/sqlserver/queries/Q08_Xep_hang_hang_ban_chay.sql), [Q10](../../../database/sqlserver/queries/Q10_Hang_con_o_tat_ca_kho_dang_hoat_dong.sql), [Q18](../../../database/sqlserver/queries/Q18_Doi_soat_ton_kho_voi_so_bien_dong.sql)), phân biệt `Q18.txt` rỗng (0 byte) với kết quả khớp, và danh mục phần còn thiếu |
 | [evidence/edge-cases-run.txt](evidence/edge-cases-run.txt) | Log thực thi thật ngày 23/12/2026 trên `RetailCore_ManhTest_021` (SQL Server 2022 Express) |
+| [evidence/q18-reconciliation-2026-12-28.txt](evidence/q18-reconciliation-2026-12-28.txt) | Log thực thi thật ngày 28/12/2026 trên `RetailCore_ManhTest_Issue5` (chạy Q02/Q08/Q10/Q18, tiêm lệch Q18 + `ROLLBACK`, tái kiểm TC01–TC15, 5 index & metadata View/Function) |
 | [manh_query_edge_cases.sql](../../../database/sqlserver/tests/manh_query_edge_cases.sql) | Script T-SQL kiểm tra trường hợp biên (chỉ chạy trên DB thử `RetailCore_ManhTest_*`, tự rollback) |
 
 ## Nguồn bằng chứng tái sử dụng (không chạy lại / không bịa số liệu)
@@ -31,7 +33,9 @@ Script từ chối chạy nếu `DB_NAME()` không khớp `RetailCore_ManhTest_*
 ## Tóm tắt kết quả đã xác minh
 
 - **Kiểm tra biên mới (23/12/2026)**: **15/15 PASS, 0 FAIL** trên SQL Server 2022 Express (`RetailCore_ManhTest_021`, 23 bảng, 144 cột — chưa gồm bảng kỹ thuật `WebComposeMigration` của Compose); **20/20** result set của `008_business_queries.sql` chạy không lỗi.
+- **Đối soát Q18 & tái kiểm (28/12/2026)**: Chạy trực tiếp `Q02`, `Q08`, `Q10`, `Q18` trên `RetailCore_ManhTest_Issue5` (Core 021 seed, đã xóa sau khi chạy). Q18 trả **0 dòng lệch** khi sạch, bắt đúng **2/2** dòng lệch khi tiêm lỗi trong giao dịch tự `ROLLBACK` (`DR1: 5 vs 0`, `DR2: 7 vs 10`), trả lại **0 dòng** sau `ROLLBACK`; `15/15 PASS`, `5/5 index`, `fn_TongTienHoaDon.is_inlineable = True`. Lưu ý: [Q18.txt](../../report/k75/evidence/Q18.txt) từ bộ Perf cũ vẫn đang trống **0 byte** (thiếu nhật ký chạy trên Perf, không được coi là bằng chứng 0 dòng lệch).
 - **Benchmark Perf (tái sử dụng)**: Giảm logical reads **−90,96%** (`01-invoices`), **−98,46%** (`02-lines`), **−99,56%** (`03-movements`); loại hoàn toàn toán tử `Sort` và cấp phát bộ nhớ `1.024 KB` ở `03-movements`.
+- **Phần còn mở**: Nhật ký `Q18.txt` trên dữ liệu Perf 10k/100.5k, benchmark cho `IX_PCK_DICH_STATUS` / `IX_PN_KHO_TIME`, bài chứng minh **3NF cho `CHI_TIET_HOA_DON`** (Mạnh tự thực hiện), và review bổ sung từ **Trúc**.
 - **Phát hiện thật đáng chú ý** (giữ nguyên schema, ghi nhận làm điểm cộng khi vấn đáp):
   1. `Q07` dùng `CHARINDEX('/' + MaDanhMuc + '/', DuongDan)` sẽ lọc nhầm mã danh mục chứa `'/'` và bỏ sót chu trình mồ côi không có nút gốc `NULL`.
   2. `trg_HoaDon_TichDiem` chỉ khai báo `AFTER UPDATE`, nên một `INSERT` trực tiếp trạng thái `HOAN_TAT` bỏ qua tích điểm và `Q19` không phát hiện được (vì `0 = 0`).
