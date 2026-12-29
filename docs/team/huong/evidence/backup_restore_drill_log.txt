@@ -1,0 +1,28 @@
+=== BACKUP / VERIFYONLY / RESTORE / CHECKDB DRILL (2026-12-29T10:26:38Z) ===
+50 percent processed.
+100 percent processed.
+Processed 928 pages for database 'K75_Huong_Test_Isolated', file 'K75_Huong_Test_Isolated' on file 1.
+Processed 2 pages for database 'K75_Huong_Test_Isolated', file 'K75_Huong_Test_Isolated_log' on file 1.
+BACKUP DATABASE successfully processed 930 pages in 0.047 seconds (154.504 MB/sec).
+--- VERIFYONLY ---
+The backup set on file 1 is valid.
+--- DELETE SYNTHETIC DRILL ROW ON SOURCE (verify recovery) ---
+(1 rows affected)
+SourceAuditCountAfterDelete
+---------------------------
+0
+
+(1 rows affected)
+--- RESTORE TO K75_Huong_Test_Restored ---
+Processed 928 pages for database 'K75_Huong_Test_Restored', file 'K75_Huong_Test_Isolated' on file 1.
+Processed 2 pages for database 'K75_Huong_Test_Restored', file 'K75_Huong_Test_Isolated_log' on file 1.
+RESTORE DATABASE successfully processed 930 pages in 0.020 seconds (363.085 MB/sec).
+--- VERIFY RESTORED ROW & DBCC CHECKDB ---
+RestoredAuditCount
+------------------
+1
+
+(1 rows affected)
+RESTORE_AND_CHECKDB_PASS
+--- CLEANUP TEMP DBS ---
+Remaining K75_Huong_Test_* DBs: 0
