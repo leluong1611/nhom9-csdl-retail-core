@@ -17,7 +17,7 @@ Tham khảo thêm: [02-normalization-review-and-guide.md](02-normalization-revie
 | `GiaBan` | 5 | `decimal(18,0)` | `NOT NULL` | `CK_HANGHOA_GIABAN: [GiaBan] >= (0)` |
 | `LoaiQuanLyHSD` | 6 | `varchar(20)` | `NOT NULL` | `CK_HANGHOA_HSD: IN ('CO_HSD', 'KHONG_HSD')` |
 | `TrangThai` | 7 | `bit` | `NOT NULL` | `DEFAULT ((1))` |
-| `MaVach` | 8 | `varchar(32)` (`max_length=64`) | `NULL` | **Không có `UNIQUE`**; seed hiện tại có **100/100 dòng `NULL`** |
+| `MaVach` | 8 | `varchar(64)` (`max_length=64`) | `NULL` | **Không có `UNIQUE`**; seed hiện tại có **100/100 dòng `NULL`** |
 | `SysStartTime` | 9 | `datetime2(7)` | `NOT NULL` | `AS_ROW_START` (`PERIOD FOR SYSTEM_TIME`) |
 | `SysEndTime` | 10 | `datetime2(7)` | `NOT NULL` | `AS_ROW_END` (mọi dòng hiện hành = `9999-12-31 23:59:59.9999999`) |
 

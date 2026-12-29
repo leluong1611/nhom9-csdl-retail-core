@@ -32,7 +32,7 @@ Sau khi đồng bộ `feature/van` với `origin/main` (`1d93efd`):
 
 ## 3. Tóm tắt sai lệch chính giữa ERD 021 và Catalog 021
 
-1. **`WebComposeMigration` (2 cột, 1 PK):** Chỉ là bảng theo dõi migration đã chạy (`MigrationName`, `AppliedAt`), không mang nghiệp vụ nên **không** đưa lên ERD 021. Tên PK là hệ thống tự sinh (`PK__WebCompo__*`), sẽ khác hậu tố hex giữa mỗi lần tạo DB (`F-01`).
+1. **`WebComposeMigration` (2 cột, 1 PK):** Chỉ là bảng theo dõi migration đã chạy (`Name` kiểu `nvarchar(128)`, `AppliedAt`), không mang nghiệp vụ nên **không** đưa lên ERD 021. Tên PK là hệ thống tự sinh (`PK__WebCompo__*`), sẽ khác hậu tố hex giữa mỗi lần tạo DB (`F-01`).
 2. **`HANG_HOA_HISTORY` (10 cột, 0 PK):** Được vẽ trên ERD 23 bảng để minh họa lịch sử giá Temporal (`Q16`), nhưng **không có PK/FK/trigger**. Ràng buộc `PERIOD FOR SYSTEM_TIME` do SQL Server quản lý, không phải FK đồ họa.
 3. **Lực lượng `CHI_NHANH – KHO_HANG` (`0..1` vs `1..1`):** DDL chỉ có `UQ_KHO_HANG_MaChiNhanh` (chặn tối đa 1 kho), nên thực tế là `0..1`; quy tắc `1..1` (`CBR-02`) do thủ tục/ứng dụng giữ (`EC-04`).
 4. **Ràng buộc không hiển thị trên ERD:** 37 `CHECK` (đáng chú ý `CK_BDK_NGUON` XOR, `CK_PCK_KHO`, `CK_DANHMUC_CHA` chỉ chặn tự trỏ cấp 1 — không chặn chu trình 2+ cấp như `Q07-EC1`/`EC-01`), `NO ACTION` trên 39 FK, và cơ chế phối hợp `UX_BDK_CHUYEN` + `CK_BDK_CHIEU` đằng sau chú thích `"02 có tối đa 2 biến động chuyển"`.

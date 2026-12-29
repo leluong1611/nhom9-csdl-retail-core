@@ -1,5 +1,7 @@
 # Retail Core 020 · Bàn giao sau đồng bộ ngày 15/12/2026
 
+> **Mốc lịch sử Core 020.** Các số liệu 18 migration và cổng 5121 bên dưới thuộc lần kiểm tra cũ. [Biên bản Core 021](../report/k75/evidence/integration-021.txt) ngày 21/12/2026 dùng cổng 5122. Bản tích hợp có 11 migration nền và 8 migration Web. Chưa chạy lại trên bản gộp ngày 30/12/2026.
+
 [Nhánh simplify/core-system](https://github.com/leluong1611/multi-branch-retail-management/tree/simplify/core-system) · [Draft PR #9 vào main](https://github.com/leluong1611/multi-branch-retail-management/pull/9)
 
 **PASS · Đã khôi phục Docker, xác minh dữ liệu demo và hoàn tất nghiệm thu kỹ thuật trên clone GitHub 12348b8.** [PR #9](https://github.com/leluong1611/multi-branch-retail-management/pull/9) đã cập nhật kết quả, vẫn là bản nháp. Không merge hoặc tạo tag.

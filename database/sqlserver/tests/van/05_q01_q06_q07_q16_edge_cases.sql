@@ -2,9 +2,11 @@
   05_q01_q06_q07_q16_edge_cases.sql
   Kiem thu truong hop bien (edge cases) cho Q01, Q06, Q07, Q16 tren DB thu nghiem co lap.
   An toan: chi cho phep chay tren DB co ten bat dau bang RetailCore021_VanTest.
-  Moi thay doi DML deu ROLLBACK; bang lich su Temporal duoc don sach va bat lai DATA_CONSISTENCY_CHECK = ON.
+  Temporal fixtures commit separately and are cleaned up in a transaction.
 */
 SET NOCOUNT ON;
+IF @@TRANCOUNT <> 0 OR (@@OPTIONS & 2) = 2
+    THROW 54090, 'Run in a new autocommit session.', 1;
 SET XACT_ABORT ON;
 
 IF DB_NAME() NOT LIKE N'RetailCore021[_]VanTest%'
@@ -302,21 +304,32 @@ VALUES ('Q16', 'Q16-EC1', N'MaHangHoa khong ton tai trong FOR SYSTEM_TIME ALL', 
 
 -- Q16-EC2A, EC2B & EC3:
 -- EC2A: 3 giao dich tach biet (INSERT -> UPDATE 12000 -> UPDATE 15000) luon sinh all=3, zeroLen=0.
--- EC2B: 2 UPDATE trong cung 1 giao dich -> SQL Server 2019 RTM co the luu ban trung gian voi zeroLen=1 (xem EC-09) hoac gop khong luu ban trung gian (all=2/3, zeroLen>=0).
+-- EC2B: FOR SYSTEM_TIME ALL excludes zero-duration rows. Read history directly for 16000.
 -- EC3:  DELETE mat hang -> cur=0 nhung lich su van con trong FOR SYSTEM_TIME ALL.
+-- Only use the isolated test database. Track ownership after a successful INSERT.
+DECLARE @fixture varchar(32) = REPLACE(CONVERT(varchar(36), NEWID()), '-', '');
+DECLARE @owned bit = 0;
 BEGIN TRY
+    IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE object_id = OBJECT_ID(N'dbo.HANG_HOA')
+        AND temporal_type = 2 AND history_table_id = OBJECT_ID(N'dbo.HANG_HOA_HISTORY'))
+        THROW 54091, 'Unexpected temporal configuration.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.HANG_HOA WHERE MaHangHoa = @fixture)
+       OR EXISTS (SELECT 1 FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @fixture)
+       OR EXISTS (SELECT 1 FROM dbo.NHAT_KY_HE_THONG WHERE MaDoiTuong = @fixture)
+        THROW 54092, 'Fixture key already in use.', 1;
     INSERT INTO dbo.HANG_HOA (MaHangHoa, TenHangHoa, MaDanhMuc, DonViTinh, GiaBan, LoaiQuanLyHSD, TrangThai)
-    VALUES ('HH_Q16_EC', N'Hang thu Q16', 'DM02', N'Cai', 10000, 'KHONG_HSD', 1);
+    VALUES (@fixture, N'Hang thu Q16', 'DM02', N'Cai', 10000, 'KHONG_HSD', 1);
+    SET @owned = 1;
     WAITFOR DELAY '00:00:00.050';
-    UPDATE dbo.HANG_HOA SET GiaBan = 12000 WHERE MaHangHoa = 'HH_Q16_EC';
+    UPDATE dbo.HANG_HOA SET GiaBan = 12000 WHERE MaHangHoa = @fixture;
     WAITFOR DELAY '00:00:00.050';
-    UPDATE dbo.HANG_HOA SET GiaBan = 15000 WHERE MaHangHoa = 'HH_Q16_EC';
+    UPDATE dbo.HANG_HOA SET GiaBan = 15000 WHERE MaHangHoa = @fixture;
 
     DECLARE @q16_all int, @q16_zero int;
     SELECT @q16_all = COUNT(*),
            @q16_zero = SUM(CASE WHEN SysStartTime = SysEndTime THEN 1 ELSE 0 END)
     FROM dbo.HANG_HOA FOR SYSTEM_TIME ALL
-    WHERE MaHangHoa = 'HH_Q16_EC';
+    WHERE MaHangHoa = @fixture;
 
     INSERT INTO @Results (QueryCode, CaseId, Scenario, Expected, Actual, Status)
     VALUES ('Q16', 'Q16-EC2A', N'3 giao dich rieng (INSERT, UPDATE 12000, UPDATE 15000)', N'all=3, zeroLen=0',
@@ -325,24 +338,31 @@ BEGIN TRY
 
     WAITFOR DELAY '00:00:00.050';
     BEGIN TRAN;
-    UPDATE dbo.HANG_HOA SET GiaBan = 16000 WHERE MaHangHoa = 'HH_Q16_EC';
-    UPDATE dbo.HANG_HOA SET GiaBan = 17000 WHERE MaHangHoa = 'HH_Q16_EC';
+    UPDATE dbo.HANG_HOA SET GiaBan = 16000 WHERE MaHangHoa = @fixture;
+    UPDATE dbo.HANG_HOA SET GiaBan = 17000 WHERE MaHangHoa = @fixture;
     COMMIT;
 
     DECLARE @q16_all2 int, @q16_zero2 int;
     SELECT @q16_all2 = COUNT(*),
            @q16_zero2 = SUM(CASE WHEN SysStartTime = SysEndTime THEN 1 ELSE 0 END)
     FROM dbo.HANG_HOA FOR SYSTEM_TIME ALL
-    WHERE MaHangHoa = 'HH_Q16_EC';
+    WHERE MaHangHoa = @fixture;
 
+    DECLARE @physicalZero int = (
+        SELECT COUNT(*) FROM dbo.HANG_HOA_HISTORY
+        WHERE MaHangHoa = @fixture AND GiaBan = 16000 AND SysStartTime = SysEndTime);
     INSERT INTO @Results (QueryCode, CaseId, Scenario, Expected, Actual, Status)
-    VALUES ('Q16', 'Q16-EC2B', N'Them 2 UPDATE trong cung 1 TX (ghi nhan thuc te khong gia dinh)', N'all IN (4,5) (16000 co the bi gop hoac zeroLen)',
-            N'all=' + CAST(@q16_all2 AS nvarchar(10)) + N', zeroLen=' + CAST(@q16_zero2 AS nvarchar(10)),
-            CASE WHEN @q16_all2 IN (4, 5) THEN 'PASS' ELSE 'FAIL' END);
+    VALUES ('Q16', 'Q16-EC2B', N'Hai UPDATE cung giao dich: temporal va history',
+            N'all=4, zeroLen=0, physicalZero16000=1',
+            CONCAT(N'all=', @q16_all2, N', zeroLen=', @q16_zero2, N', physicalZero16000=', @physicalZero),
+            CASE WHEN @q16_all2 = 4 AND @q16_zero2 = 0 AND @physicalZero = 1
+                 THEN 'PASS' ELSE 'FAIL' END);
 
-    DELETE FROM dbo.HANG_HOA WHERE MaHangHoa = 'HH_Q16_EC';
-    DECLARE @q16_cur int = (SELECT COUNT(*) FROM dbo.HANG_HOA WHERE MaHangHoa = 'HH_Q16_EC');
-    DECLARE @q16_afterDel int = (SELECT COUNT(*) FROM dbo.HANG_HOA FOR SYSTEM_TIME ALL WHERE MaHangHoa = 'HH_Q16_EC');
+    WAITFOR DELAY '00:00:00.050';
+
+    DELETE FROM dbo.HANG_HOA WHERE MaHangHoa = @fixture;
+    DECLARE @q16_cur int = (SELECT COUNT(*) FROM dbo.HANG_HOA WHERE MaHangHoa = @fixture);
+    DECLARE @q16_afterDel int = (SELECT COUNT(*) FROM dbo.HANG_HOA FOR SYSTEM_TIME ALL WHERE MaHangHoa = @fixture);
 
     INSERT INTO @Results (QueryCode, CaseId, Scenario, Expected, Actual, Status)
     VALUES ('Q16', 'Q16-EC3', N'Sau khi DELETE hang hoa, lich su van con trong FOR SYSTEM_TIME ALL', N'cur=0, all>=4',
@@ -355,23 +375,43 @@ BEGIN CATCH
     VALUES ('Q16', 'Q16-EC2/3', N'Temporal UPDATE/DELETE', N'PASS', N'ERR ' + CAST(ERROR_NUMBER() AS nvarchar(10)), 'FAIL');
 END CATCH;
 
--- Don sach du lieu thu HH_Q16_EC trong HANG_HOA_HISTORY, NHAT_KY_HE_THONG va bat lai DATA_CONSISTENCY_CHECK = ON
-IF EXISTS (SELECT 1 FROM dbo.HANG_HOA WHERE MaHangHoa = 'HH_Q16_EC')
-    DELETE FROM dbo.HANG_HOA WHERE MaHangHoa = 'HH_Q16_EC';
-IF EXISTS (SELECT 1 FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = 'HH_Q16_EC')
+-- Keep temporal DDL and all test deletes atomic, including on a failed assertion.
+IF @owned = 1
 BEGIN
-    ALTER TABLE dbo.HANG_HOA SET (SYSTEM_VERSIONING = OFF);
-    EXEC sys.sp_executesql N'DELETE FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = ''HH_Q16_EC'';';
-    ALTER TABLE dbo.HANG_HOA SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.HANG_HOA_HISTORY, DATA_CONSISTENCY_CHECK = ON));
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE object_id = OBJECT_ID(N'dbo.HANG_HOA')
+        AND temporal_type = 2 AND history_table_id = OBJECT_ID(N'dbo.HANG_HOA_HISTORY'))
+        THROW 54091, 'Unexpected temporal configuration.', 1;
+        ALTER TABLE dbo.HANG_HOA SET (SYSTEM_VERSIONING = OFF);
+        DELETE FROM dbo.HANG_HOA WHERE MaHangHoa = @fixture;
+        EXEC sys.sp_executesql N'DELETE FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @id;',
+            N'@id varchar(32)', @id = @fixture;
+        DELETE FROM dbo.NHAT_KY_HE_THONG WHERE LoaiDoiTuong = N'HANG_HOA' AND MaDoiTuong = @fixture;
+        ALTER TABLE dbo.HANG_HOA SET (SYSTEM_VERSIONING = ON
+            (HISTORY_TABLE = dbo.HANG_HOA_HISTORY, DATA_CONSISTENCY_CHECK = ON));
+        IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE object_id = OBJECT_ID(N'dbo.HANG_HOA')
+        AND temporal_type = 2 AND history_table_id = OBJECT_ID(N'dbo.HANG_HOA_HISTORY'))
+        THROW 54091, 'Unexpected temporal configuration.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.HANG_HOA WHERE MaHangHoa = @fixture)
+           OR EXISTS (SELECT 1 FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @fixture)
+           OR EXISTS (SELECT 1 FROM dbo.NHAT_KY_HE_THONG WHERE MaDoiTuong = @fixture)
+            THROW 54093, 'Fixture cleanup incomplete.', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+        PRINT CONCAT('Cleanup failed for ', @fixture);
+        THROW;
+    END CATCH;
 END;
-DELETE FROM dbo.NHAT_KY_HE_THONG WHERE LoaiDoiTuong = N'HANG_HOA' AND MaDoiTuong = 'HH_Q16_EC';
 
 -- POST_CHECK_CLEAN
 DECLARE @postCN int = (SELECT COUNT(*) FROM dbo.CHI_NHANH);
 DECLARE @postDM int = (SELECT COUNT(*) FROM dbo.DANH_MUC);
 DECLARE @postHH int = (SELECT COUNT(*) FROM dbo.HANG_HOA);
 DECLARE @postHist int = (SELECT COUNT(*) FROM dbo.HANG_HOA_HISTORY);
-DECLARE @postAudit int = (SELECT COUNT(*) FROM dbo.NHAT_KY_HE_THONG WHERE MaDoiTuong = 'HH_Q16_EC');
+DECLARE @postAudit int = (SELECT COUNT(*) FROM dbo.NHAT_KY_HE_THONG WHERE MaDoiTuong = @fixture);
 DECLARE @postKho int = (SELECT COUNT(*) FROM dbo.KHO_HANG);
 DECLARE @postTK int = (SELECT COUNT(*) FROM dbo.TON_KHO);
 DECLARE @postBadFk int = (SELECT COUNT(*) FROM sys.foreign_keys WHERE is_disabled = 1 OR is_not_trusted = 1);

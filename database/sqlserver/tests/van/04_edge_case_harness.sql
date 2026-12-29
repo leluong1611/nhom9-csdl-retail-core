@@ -4,9 +4,11 @@
   Tac gia: Khanh Van (khvanng206) - Issue #4.
   CHI chay tren DB thu nghiem co lap ten bat dau bang RetailCore021_VanTest!
   TUYET DOI KHONG chay tren DB demo hoac production.
-  Moi thay doi deu ROLLBACK o cuoi block; kiem tra lai so dong sau ROLLBACK.
+  Temporal fixtures commit separately and are cleaned up in a transaction.
 */
 SET NOCOUNT ON;
+IF @@TRANCOUNT <> 0 OR (@@OPTIONS & 2) = 2
+    THROW 54090, 'Run in a new autocommit session.', 1;
 SET XACT_ABORT ON;
 
 IF DB_NAME() NOT LIKE N'RetailCore021[_]VanTest%'
@@ -161,29 +163,34 @@ END CATCH;
 
 -- Case 9: HANG_HOA Temporal - 2 lan UPDATE trong CUNG 1 giao dich tao phien ban do dai 0
 -- LUU Y: Can WAITFOR/COMMIT de sinh history row that; dung 1 ma tam khong anh huong seed va tu don dep sau.
+-- Only use the isolated test database. Track ownership after a successful INSERT.
+DECLARE @fixture varchar(32) = REPLACE(CONVERT(varchar(36), NEWID()), '-', '');
+DECLARE @owned bit = 0;
 BEGIN TRY
+    IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE object_id = OBJECT_ID(N'dbo.HANG_HOA')
+        AND temporal_type = 2 AND history_table_id = OBJECT_ID(N'dbo.HANG_HOA_HISTORY'))
+        THROW 54091, 'Unexpected temporal configuration.', 1;
+    IF EXISTS (SELECT 1 FROM dbo.HANG_HOA WHERE MaHangHoa = @fixture)
+       OR EXISTS (SELECT 1 FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @fixture)
+       OR EXISTS (SELECT 1 FROM dbo.NHAT_KY_HE_THONG WHERE MaDoiTuong = @fixture)
+        THROW 54092, 'Fixture key already in use.', 1;
     DECLARE @tPrice decimal(18,0) = 15000;
-    DECLARE @tmpHh varchar(32) = 'HH_TEMP_EC09';
     DECLARE @dm varchar(32) = (SELECT TOP 1 MaDanhMuc FROM dbo.DANH_MUC);
 
     INSERT INTO dbo.HANG_HOA (MaHangHoa, TenHangHoa, MaDanhMuc, DonViTinh, GiaBan, LoaiQuanLyHSD)
-    VALUES (@tmpHh, N'Temporal EC09', @dm, N'cai', @tPrice, 'KHONG_HSD');
+    VALUES (@fixture, N'Temporal EC09', @dm, N'cai', @tPrice, 'KHONG_HSD');
+    SET @owned = 1;
 
     WAITFOR DELAY '00:00:00.050';
     BEGIN TRANSACTION;
-    UPDATE dbo.HANG_HOA SET GiaBan = 16000 WHERE MaHangHoa = @tmpHh;
-    UPDATE dbo.HANG_HOA SET GiaBan = 17000 WHERE MaHangHoa = @tmpHh;
+    UPDATE dbo.HANG_HOA SET GiaBan = 16000 WHERE MaHangHoa = @fixture;
+    UPDATE dbo.HANG_HOA SET GiaBan = 17000 WHERE MaHangHoa = @fixture;
     COMMIT TRANSACTION;
 
-    DECLARE @zeroLen int = (SELECT COUNT(*) FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @tmpHh AND SysStartTime = SysEndTime);
-    DECLARE @histCnt int = (SELECT COUNT(*) FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @tmpHh);
+    DECLARE @zeroLen int = (SELECT COUNT(*) FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @fixture AND SysStartTime = SysEndTime);
+    DECLARE @histCnt int = (SELECT COUNT(*) FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @fixture);
 
-    -- Don dep sach se ban ghi tam (dung dynamic SQL de tranh loi compile-time Msg 13560)
-    ALTER TABLE dbo.HANG_HOA SET (SYSTEM_VERSIONING = OFF);
-    EXEC sys.sp_executesql N'DELETE FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @p;', N'@p varchar(32)', @p = @tmpHh;
-    DELETE FROM dbo.HANG_HOA WHERE MaHangHoa = @tmpHh;
-    DELETE FROM dbo.NHAT_KY_HE_THONG WHERE LoaiDoiTuong = N'HANG_HOA' AND MaDoiTuong = @tmpHh;
-    ALTER TABLE dbo.HANG_HOA SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = dbo.HANG_HOA_HISTORY, DATA_CONSISTENCY_CHECK = ON));
+
 
     INSERT INTO @Results VALUES ('EC-09', N'2 UPDATE cung giao dich tren HANG_HOA tao history khoang rong (SysStart=SysEnd)',
         N'hist>=2, zeroLen>=1', N'hist=' + CAST(@histCnt AS nvarchar(10)) + N', zeroLen=' + CAST(@zeroLen AS nvarchar(10)),
@@ -194,6 +201,37 @@ BEGIN CATCH
     INSERT INTO @Results VALUES ('EC-09', N'Temporal khoang rong cung giao dich', N'hist>=2, zeroLen>=1', N'ERR ' + CAST(ERROR_NUMBER() AS nvarchar(10)), 'FAIL');
 END CATCH;
 
+-- Keep temporal DDL and all test deletes atomic, including on a failed assertion.
+IF @owned = 1
+BEGIN
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE object_id = OBJECT_ID(N'dbo.HANG_HOA')
+        AND temporal_type = 2 AND history_table_id = OBJECT_ID(N'dbo.HANG_HOA_HISTORY'))
+        THROW 54091, 'Unexpected temporal configuration.', 1;
+        ALTER TABLE dbo.HANG_HOA SET (SYSTEM_VERSIONING = OFF);
+        DELETE FROM dbo.HANG_HOA WHERE MaHangHoa = @fixture;
+        EXEC sys.sp_executesql N'DELETE FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @id;',
+            N'@id varchar(32)', @id = @fixture;
+        DELETE FROM dbo.NHAT_KY_HE_THONG WHERE LoaiDoiTuong = N'HANG_HOA' AND MaDoiTuong = @fixture;
+        ALTER TABLE dbo.HANG_HOA SET (SYSTEM_VERSIONING = ON
+            (HISTORY_TABLE = dbo.HANG_HOA_HISTORY, DATA_CONSISTENCY_CHECK = ON));
+        IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE object_id = OBJECT_ID(N'dbo.HANG_HOA')
+        AND temporal_type = 2 AND history_table_id = OBJECT_ID(N'dbo.HANG_HOA_HISTORY'))
+        THROW 54091, 'Unexpected temporal configuration.', 1;
+        IF EXISTS (SELECT 1 FROM dbo.HANG_HOA WHERE MaHangHoa = @fixture)
+           OR EXISTS (SELECT 1 FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @fixture)
+           OR EXISTS (SELECT 1 FROM dbo.NHAT_KY_HE_THONG WHERE MaDoiTuong = @fixture)
+            THROW 54093, 'Fixture cleanup incomplete.', 1;
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+        PRINT CONCAT('Cleanup failed for ', @fixture);
+        THROW;
+    END CATCH;
+END;
+
 -- Xac minh DB quay ve dung trang thai sach sau test
 SELECT CaseId, CaseName, Expected, Actual, Status FROM @Results ORDER BY CaseId;
 
@@ -203,8 +241,8 @@ SELECT
      OR EXISTS (SELECT 1 FROM dbo.KHO_HANG WHERE MaKho = 'KH_ORPH')
      OR EXISTS (SELECT 1 FROM dbo.CHI_NHANH WHERE MaChiNhanh IN ('CN_NOKHO','CN_BLANK'))
      OR EXISTS (SELECT 1 FROM dbo.TAI_KHOAN WHERE MaNhanVien = 'NV_NULLCN')
-     OR EXISTS (SELECT 1 FROM dbo.HANG_HOA WHERE MaHangHoa = 'HH_TEMP_EC09')
-     OR EXISTS (SELECT 1 FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = 'HH_TEMP_EC09')
+     OR EXISTS (SELECT 1 FROM dbo.HANG_HOA WHERE MaHangHoa = @fixture)
+     OR EXISTS (SELECT 1 FROM dbo.HANG_HOA_HISTORY WHERE MaHangHoa = @fixture)
      OR EXISTS (SELECT 1 FROM sys.foreign_keys WHERE is_disabled = 1 OR is_not_trusted = 1),
      'FAIL', 'PASS') AS Status,
     (SELECT COUNT(*) FROM dbo.DANH_MUC) AS DanhMucRows,

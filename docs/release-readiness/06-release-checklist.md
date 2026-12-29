@@ -1,5 +1,7 @@
 # Checklist phát hành
 
+> **Mốc lịch sử Core 020.** Các số liệu 18 migration và cổng 5121 bên dưới thuộc lần kiểm tra cũ. [Biên bản Core 021](../report/k75/evidence/integration-021.txt) ngày 21/12/2026 dùng cổng 5122. Bản tích hợp có 11 migration nền và 8 migration Web. Chưa chạy lại trên bản gộp ngày 30/12/2026.
+
 | Hạng mục | Kết quả | Đối chiếu |
 |---|---|---|
 | Git và xung đột hiện tại | PASS | 01, main là merge-base |
