@@ -1,0 +1,7 @@
+# Test run (isolated synthetic fixture): K75_Huong_Test_Isolated | SQL Server 17.0.1000.7 | UTC: 2026-12-29T10:26:38Z
+# Script: database/sqlserver/tests/huong/test_q11_q14_and_procedures.sql
+MaPhieuChuyen|MaKhoNguon|MaKhoDich|TrangThai
+-------------|----------|---------|---------
+PCK_T_INTRANS|KH01|KH02|DANG_CHUYEN
+PCK_T_OVER|KH01|KH02|CHO_XU_LY
+PCK_T_SHORT|KH01|KH02|CHO_XU_LY

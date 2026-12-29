@@ -1,0 +1,53 @@
+﻿=== 0. ENVIRONMENT ===
+ServerName|SqlVersion|DatabaseName|UtcTime
+----------|----------|------------|-------
+DESKTOP-CIBLF5I|17.0.1000.7|K75_Huong_Test_Isolated|2026-12-29T10:26:25.0083123Z
+=== 1. INBOUND & Q11 SETUP ===
+PASS PN double-confirm rejected: err=51002 msg=Draft not found.
+PASS PN cross-branch denied: err=51001 msg=Warehouse access denied.
+=== 2. OUTBOUND & Q12 SETUP ===
+PASS PX insufficient stock rollback: err=51005 msg=Insufficient stock or quantity overflow.
+CheckTag|TrangThai|SoLuongTon
+--------|---------|----------
+PX_T_OVER_AFTER|NHAP|75
+PASS PX blank reason rejected: err=547 msg=The INSERT statement conflicted with the CHECK constraint "CK_PX_LYDO". The conflict occurred in database "K75_Huong_Test_Isolated", table "dbo.PHIEU_XUAT", column 'LyDoXuat'.
+=== 3. TRANSFER, Q13 & Q14 SETUP ===
+PASS sp_NhanChuyen blocked unresolved discrepancy: err=51006 msg=Unresolved discrepancy.
+PASS over-delivery actual>sent rejected: err=51006 msg=Invalid reconciliation.
+=== 4. SALES, ROLLBACK & TRIGGERS ===
+PASS HD rollback on INVALID method: err=547 msg=The INSERT statement conflicted with the CHECK constraint "CK_TT_PHUONGTHUC". The conflict occurred in database "K75_Huong_Test_Isolated", table "dbo.THANH_TOAN".
+CheckTag|TrangThai|SoLuongTon|SoThanhToan|SoLichSuDiem
+--------|---------|----------|-----------|------------
+HD_T_1_AFTER_ROLLBACK|NHAP|45|0|0
+CheckTag|TrangThai|SoLuongTon|SoDiemHienCo|SoDiemThayDoi
+--------|---------|----------|------------|-------------
+HD_T_1_AFTER_COMMIT|HOAN_TAT|42|1|1
+PASS trigger blocked reopen: err=51301 msg=Completed invoice cannot be reopened.
+CheckTag|NguonThaoTac|LoaiHanhDong|MaNhanVien|MaDoiTuong|DuLieuTruoc|DuLieuSau
+--------|------------|------------|----------|----------|-----------|---------
+AUDIT_CHECK|DATABASE|CAP_NHAT_GIA|NULL|HH001|{"GiaBan":4500}|{"GiaBan":5000}
+=== 5. Q11 RESULT (expected: KH01|150, KH02|20) ===
+MaKho|TongNhap
+-----|--------
+KH01|150
+KH02|20
+=== 6. Q12 RESULT (expected: KH01|40) ===
+MaKho|TongXuat
+-----|--------
+KH01|40
+=== 7. Q13 RESULT (expected: PCK_T_INTRANS, PCK_T_SHORT, PCK_T_OVER) ===
+MaPhieuChuyen|MaKhoNguon|MaKhoDich|TrangThai
+-------------|----------|---------|---------
+PCK_T_INTRANS|KH01|KH02|DANG_CHUYEN
+PCK_T_OVER|KH01|KH02|CHO_XU_LY
+PCK_T_SHORT|KH01|KH02|CHO_XU_LY
+=== 8. Q14 RESULT (expected: PCK_T_DONE|loss=2|DA_XU_LY, PCK_T_OVER|12|0|CHO_XU_LY, PCK_T_SHORT|7|0|CHO_XU_LY) ===
+MaPhieuChuyen|MaHangHoa|SoLuongKiemDem|SoLuongThatThoat|TrangThaiXuLy
+-------------|---------|--------------|----------------|-------------
+PCK_T_DONE|HH002|8|2|DA_XU_LY
+PCK_T_OVER|HH001|12|0|CHO_XU_LY
+PCK_T_SHORT|HH001|7|0|CHO_XU_LY
+=== 9. STOCK RECONCILIATION (expected: 0 mismatches) ===
+MismatchCount
+-------------
+0
