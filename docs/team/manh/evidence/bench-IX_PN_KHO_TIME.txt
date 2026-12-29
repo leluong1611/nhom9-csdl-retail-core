@@ -1,0 +1,39 @@
+=== BENCHMARK IX_PN_KHO_TIME ON dbo.PHIEU_NHAP (10.000 rows) ===
+Environment: DESKTOP-IURRM77\SQLEXPRESS01 | SQL 16.0.1000.6 (Express Edition (64-bit)) | Compat=160 | DB=MultiBranchRetailCore_Perf_20261230 | UTC=2026-12-29T17:43:39.9299503Z
+Distribution for MaKho='KH01':
+  HUY | 80
+  NHAP | 120
+  XAC_NHAN | 1800
+
+INDEX_CHECK_BEFORE: 0
+
+--- BEFORE - Query C (Selective: MaKho=KH01 AND Q4-2026 ThoiGianXacNhan) ---
+run=1 (warmup) | rows=128 | logical_reads=92 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=16.11
+run=2 | rows=128 | logical_reads=92 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=6.67
+run=3 | rows=128 | logical_reads=92 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.67
+run=4 | rows=128 | logical_reads=92 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=4.78
+PLAN_XML: SubTreeCost=0.0802079 | EstRows=289.124 | ActRows=128 | GrantedKB=0 | Ops=[Clustered Index Scan([PK_PHIEU_NHAP], EstRows=289.124, EstIO=0.0690509, EstCPU=0.011157)] | Residual=[[MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_NHAP].[ThoiGianXacNhan]>='2026-10-01 00:00:00.0000000 +07:00' AND [MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_NHAP].[ThoiGianXacNhan]<'2027-01-01 00:00:00.0000000 +07:00' AND [MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_NHAP].[MaKho]='KH01'] | MissingIdx=[]
+
+--- BEFORE - Query D (Selective + TrangThai=XAC_NHAN) ---
+run=1 (warmup) | rows=128 | logical_reads=92 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=6.1
+run=2 | rows=128 | logical_reads=92 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=6.28
+run=3 | rows=128 | logical_reads=92 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=25.6
+run=4 | rows=128 | logical_reads=92 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=5.29
+PLAN_XML: SubTreeCost=0.0802079 | EstRows=281.607 | ActRows=128 | GrantedKB=0 | Ops=[Clustered Index Scan([PK_PHIEU_NHAP], EstRows=281.607, EstIO=0.0690509, EstCPU=0.011157)] | Residual=[[MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_NHAP].[ThoiGianXacNhan]>='2026-10-01 00:00:00.0000000 +07:00' AND [MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_NHAP].[ThoiGianXacNhan]<'2027-01-01 00:00:00.0000000 +07:00' AND [MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_NHAP].[MaKho]='KH01' AND [MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_NHAP].[TrangThai]='XAC_NHAN'] | MissingIdx=[]
+
+INDEX_CHECK_AFTER: 1
+INDEX_PHYSICAL_LEAF: IX_PN_KHO_TIME | 2 | 64 | 10000 | 512
+
+--- AFTER - Query C (Selective: MaKho=KH01 AND Q4-2026 ThoiGianXacNhan) ---
+run=1 (warmup) | rows=128 | logical_reads=4 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.67
+run=2 | rows=128 | logical_reads=4 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.18
+run=3 | rows=128 | logical_reads=4 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.5
+run=4 | rows=128 | logical_reads=4 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.31
+PLAN_XML: SubTreeCost=0.00434078 | EstRows=289.124 | ActRows=128 | GrantedKB=0 | Ops=[Index Seek([IX_PN_KHO_TIME], EstRows=289.124, EstIO=0.00386574, EstCPU=0.000475036)] | Residual=[] | MissingIdx=[]
+
+--- AFTER - Query D (Selective + TrangThai=XAC_NHAN) ---
+run=1 (warmup) | rows=128 | logical_reads=4 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.96
+run=2 | rows=128 | logical_reads=4 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.69
+run=3 | rows=128 | logical_reads=4 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=3.83
+run=4 | rows=128 | logical_reads=4 | physical_reads=0 | cpu_ms=0 | elapsed_ms=0 | wall_ms=4.21
+PLAN_XML: SubTreeCost=0.00434078 | EstRows=281.607 | ActRows=128 | GrantedKB=0 | Ops=[Index Seek([IX_PN_KHO_TIME], EstRows=281.607, EstIO=0.00386574, EstCPU=0.000475036)] | Residual=[[MultiBranchRetailCore_Perf_20261230].[dbo].[PHIEU_NHAP].[TrangThai]='XAC_NHAN'] | MissingIdx=[]
