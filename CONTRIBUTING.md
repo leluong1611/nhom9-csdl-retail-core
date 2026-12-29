@@ -1,5 +1,17 @@
 # Phân công bàn giao · DT02 · Nhóm 9
 
+## Trách nhiệm chính và hỗ trợ
+
+| Mã | Thành viên | Vai trò | Phụ trách chính | Hỗ trợ |
+|---|---|---|---|---|
+| TV1 | Lượng | Trưởng nhóm, phát triển web | GitHub, ASP.NET Core MVC, EF Core, API, giao diện và Docker Compose | Kiểm thử tích hợp, Testcontainers và demo |
+| TV2 | Trúc | Phân tích nghiệp vụ và bảo mật | SRS, 18 Use Case, 24 quy tắc dự thảo và phân quyền CSDL | Đối chiếu quyền trên ứng dụng |
+| TV3 | Vân | Thiết kế CSDL | ERD, lược đồ quan hệ, 3NF, từ điển dữ liệu, DDL và dữ liệu mẫu | Tổng hợp và biên tập báo cáo |
+| TV4 | Mạnh | Truy vấn và hiệu năng | 20 truy vấn, View, Function, Index và phân tích kế hoạch thực thi | Kiểm thử truy vấn, đối soát dữ liệu |
+| TV5 | Hương | Lập trình và quản trị CSDL | Stored Procedure, Trigger, giao dịch, xử lý đồng thời, sao lưu và phục hồi | Kiểm tra toàn vẹn dữ liệu sau phục hồi |
+
+## Ôn tập và kiểm tra chéo
+
 |Thành viên|Phạm vi|Truy vấn ôn tập|Tự chứng minh 3NF|Review bởi|
 |---|---|---|---|---|
 |Lượng|Web, Docker, kiểm thử và tích hợp|Q04, Q15, Q17, Q20|HOA_DON|Vân|
