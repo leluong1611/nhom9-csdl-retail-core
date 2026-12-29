@@ -1,0 +1,74 @@
+﻿ 
+-
+=== CATALOG_SUMMARY ===
+metric val
+------ ---
+TABLES 24
+COLUMNS 146
+PK 23
+FK 39
+UQ 10
+UX_FILTER 4
+CHECK 37
+DEFAULT 22
+TRIGGERS 2
+ 
+-
+=== SPECIAL_TABLES_DELTA ===
+table_name cols has_pk temporal_type_desc
+---------- ---- ------ ------------------
+HANG_HOA 10 1 SYSTEM_VERSIONED_TEMPORAL_TABLE
+HANG_HOA_HISTORY 10 0 HISTORY_TABLE
+LICH_SU_DIEM 5 1 NON_TEMPORAL_TABLE
+NHAT_KY_HE_THONG 9 1 NON_TEMPORAL_TABLE
+WebComposeMigration 2 1 NON_TEMPORAL_TABLE
+ 
+-
+=== HANG_HOA_COLUMNS ===
+column_id name dtype max_length precision scale is_nullable generated_always_type_desc
+--------- ---- ----- ---------- --------- ----- ----------- --------------------------
+1 MaHangHoa varchar 32 0 0 0 NOT_APPLICABLE
+2 TenHangHoa nvarchar 400 0 0 0 NOT_APPLICABLE
+3 MaDanhMuc varchar 32 0 0 0 NOT_APPLICABLE
+4 DonViTinh nvarchar 100 0 0 0 NOT_APPLICABLE
+5 GiaBan decimal 9 18 0 0 NOT_APPLICABLE
+6 LoaiQuanLyHSD varchar 20 0 0 0 NOT_APPLICABLE
+7 TrangThai bit 1 1 0 0 NOT_APPLICABLE
+8 MaVach varchar 64 0 0 1 NOT_APPLICABLE
+9 SysStartTime datetime2 8 27 7 0 AS_ROW_START
+10 SysEndTime datetime2 8 27 7 0 AS_ROW_END
+ 
+-
+=== HANG_HOA_CONSTRAINTS ===
+kind name detail
+---- ---- ------
+CHECK CK_HANGHOA_GIABAN ([GiaBan]>=(0))
+CHECK CK_HANGHOA_HSD ([LoaiQuanLyHSD]='KHONG_HSD' OR [LoaiQuanLyHSD]='CO_HSD')
+FK_IN FK_CTCK_HANGHOA CHI_TIET_CHUYEN_KHO
+FK_IN FK_CTHD_HANGHOA CHI_TIET_HOA_DON
+FK_IN FK_CTPN_HANGHOA CHI_TIET_PHIEU_NHAP
+FK_IN FK_CTPX_HANGHOA CHI_TIET_PHIEU_XUAT
+FK_IN FK_TKHO_HANGHOA TON_KHO
+FK_OUT FK_HANGHOA_DANHMUC DANH_MUC
+PK PK_HANG_HOA 
+ 
+-
+=== HANG_HOA_MAVACH_NULL ===
+total_rows mavach_null_rows
+---------- ----------------
+100 100
+ 
+-
+=== Q06_CATEGORY_AVERAGES ===
+MaDanhMuc so_hh avg_gia_dec min_gia max_gia
+--------- ----- ----------- ------- -------
+DM01 0 NULL NULL NULL
+DM02 15 10533.333333 4500 25000
+DM03 20 17250.000000 8000 35000
+DM04 10 33200.000000 22000 55000
+DM05 0 NULL NULL NULL
+DM06 20 13500.000000 5000 20000
+DM07 15 19833.333333 7000 65000
+DM08 0 NULL NULL NULL
+DM09 10 35700.000000 12000 75000
+DM10 10 22300.000000 6000 45000
