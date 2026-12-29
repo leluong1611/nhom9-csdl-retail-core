@@ -1,6 +1,6 @@
 # Đối chiếu 18 Use Case Core, Phân quyền & Bảo mật CSDL
 
-> **Trạng thái:** Khung rà soát phục vụ Issue #3 và vấn đáp DT02. Tài liệu này **không** sửa đổi byte gốc của các tệp trong [Truc.tsv](../../nguon/Truc.tsv) và **không** sửa migration đã merge.
+> **Trạng thái:** Khung rà soát phục vụ **Issue #6** (PR #11) và vấn đáp DT02. Tài liệu này **không** sửa đổi byte gốc của các tệp trong [Truc.tsv](../../nguon/Truc.tsv) và **không** sửa migration đã merge.
 
 ## 1. Đối chiếu 18 Use Case Core với yêu cầu & quyền theo vai trò
 

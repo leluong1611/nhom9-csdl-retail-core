@@ -1,7 +1,7 @@
 -- ============================================================================
 -- Test bao mat 3 role CSDL & chu trinh GRANT -> Truy cap -> REVOKE -> Bi tu choi (229)
 -- Pham vi: SQL Server 2022 (chay tren CSDL CO LAP / TEST, KHONG sua migration goc)
--- Nguoi phu trach: Truc (TV2) - Issue #3
+-- Nguoi phu trach: Truc (TV2) - Issue #6 (PR #11)
 -- Luu y:
 --   1. Chay bang tai khoan co quyen dbo/sysadmin tren database da ap dung
 --      migration 001..010 (va 013 neu co).

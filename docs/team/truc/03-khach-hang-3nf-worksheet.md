@@ -26,6 +26,19 @@ $$R = \{ \text{MaKhachHang}, \text{HoTen}, \text{SoDienThoai}, \text{NgayDangKy}
 Viết tắt cho gọn khi trình bày: $A = \text{MaKhachHang}$, $B = \text{HoTen}$, $C = \text{SoDienThoai}$, $D = \text{NgayDangKy}$, $E = \text{SoDiemHienCo}$.  
 Vậy $R = \{A, B, C, D, E\}$.
 
+### Tổng hợp ràng buộc PK / FK / UNIQUE / CHECK của `dbo.KHACH_HANG`
+
+| Loại | Tên ràng buộc | Cột / Tham chiếu | Ghi chú |
+|---|---|---|---|
+| **PK** | `PK_KHACH_HANG` | `MaKhachHang` | Khóa chính nhân tạo, bất biến toàn chuỗi |
+| **UNIQUE** | `UQ_KHACH_HANG_SoDienThoai` | `SoDienThoai` | Khóa ứng viên thứ hai (`BR-29` / `POL-18`) |
+| **CHECK** | `CK_KH_DIEM` | `SoDiemHienCo >= 0` | Chặn số dư điểm âm |
+| **FK đi ra** | *(không có)* | — | `KHACH_HANG` là bảng danh mục gốc, không phụ thuộc bảng cha |
+| **FK đi vào (tham chiếu tới `KHACH_HANG`)** | `FK_HD_KHACHHANG` | `dbo.HOA_DON(MaKhachHang)` → `KHACH_HANG(MaKhachHang)` | Nullable (cho phép khách vãng lai), `NO_ACTION` |
+| **FK đi vào (tham chiếu tới `KHACH_HANG`)** | `FK_LSD_KHACHHANG` | `dbo.LICH_SU_DIEM(MaKhachHang)` → `KHACH_HANG(MaKhachHang)` | `NOT NULL`, `NO_ACTION` |
+
+*(Ghi chú đối chiếu Core `021`: bảng `KHACH_HANG` không thay đổi cột giữa `001_foundation.sql` và `021_loyalty_normalization.sql`; chỉ bảng con `LICH_SU_DIEM` bỏ cột `LoaiBienDong` và `CK_LSD_LOAI` ở migration `021`.)*
+
 ---
 
 ## 2. Bước 1 — Giả định nghiệp vụ & xác định phụ thuộc hàm (FD)
