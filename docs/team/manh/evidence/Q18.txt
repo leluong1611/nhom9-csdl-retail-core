@@ -1,0 +1,62 @@
+=== Q18.txt — NHẬT KÝ CHẠY THỰC TẾ TRÊN BỘ DỮ LIỆU PERF (10.000 HÓA ĐƠN / 100.500 BIẾN ĐỘNG KHO) ===
+Environment: DESKTOP-IURRM77\SQLEXPRESS01 | SQL 16.0.1000.6 (Express Edition (64-bit)) | Compat=160 | DB=MultiBranchRetailCore_Perf_20261230 | UTC=2026-12-29T17:43:39.9299503Z
+Note: DB thử nghiệm cô lập tái lập từ script database/sqlserver/tests/manh/perf_setup_10k_100k.sql (KHÔNG phải DB demo và KHÔNG thay thế log của RetailCore_AuditPerf_fb6cd86c cũ).
+Migrations: 001_foundation, 002_seed_master_data, 003..008, 021_loyalty_normalization + perf_setup_10k_100k.sql
+
+--- 1. QUY MÔ DỮ LIỆU ---
+  HOA_DON | 10000
+  CHI_TIET_HOA_DON | 100000
+  THANH_TOAN | 10000
+  BIEN_DONG_KHO | 100500
+  TON_KHO | 500
+  PHIEU_NHAP | 10000
+  PHIEU_CHUYEN_KHO | 10000
+
+--- 2. CÂU LỆNH SQL Q18 (database/sqlserver/queries/Q18_Doi_soat_ton_kho_voi_so_bien_dong.sql) ---
+-- Q18 • Đối soát tồn kho với sổ biến động
+SET NOCOUNT ON;
+
+SELECT
+    t.MaKho,
+    t.MaHangHoa,
+    t.SoLuongTon,
+    COALESCE(SUM(CONVERT(bigint, b.SoLuongBienDong)), 0) AS SoLuongSoCai
+FROM dbo.TON_KHO t
+LEFT JOIN dbo.BIEN_DONG_KHO b
+    ON b.MaKho = t.MaKho
+   AND b.MaHangHoa = t.MaHangHoa
+GROUP BY t.MaKho, t.MaHangHoa, t.SoLuongTon
+HAVING t.SoLuongTon <> COALESCE(SUM(CONVERT(bigint, b.SoLuongBienDong)), 0);
+
+--- 3. KẾT QUẢ Q18 TRÊN DỮ LIỆU SẠCH ---
+rows=0 | logical_reads=1128 (TON_KHO=4, BIEN_DONG_KHO=1124) | physical_reads=0 | sql_exec_cpu_ms=78 | sql_exec_elapsed_ms=79 | wall_ms=88.72
+STATISTICS OUTPUT:
+SQL Server parse and compile time: 
+   CPU time = 6 ms, elapsed time = 6 ms.
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+Table 'TON_KHO'. Scan count 1, logical reads 4, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Worktable'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'Workfile'. Scan count 0, logical reads 0, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+Table 'BIEN_DONG_KHO'. Scan count 1, logical reads 1124, physical reads 0, page server reads 0, read-ahead reads 0, page server read-ahead reads 0, lob logical reads 0, lob physical reads 0, lob page server reads 0, lob read-ahead reads 0, lob page server read-ahead reads 0.
+ SQL Server Execution Times:
+   CPU time = 78 ms,  elapsed time = 79 ms.
+SQL Server parse and compile time: 
+   CPU time = 0 ms, elapsed time = 0 ms.
+ SQL Server Execution Times:
+   CPU time = 0 ms,  elapsed time = 0 ms.
+
+--- 4. ĐỐI CHỨNG DƯƠNG TÍNH (TIÊM LỆCH -5 TẠI KH01/HH001 TRONG GIAO DỊCH TỰ ROLLBACK) ---
+rows_during_mismatch=1 | MaKho | MaHangHoa | SoLuongTon | SoLuongSoCai
+  KH01 | HH001 | 795 | 800
+rows_after_rollback=0
+
+--- 5. TÓM TẮT KẾT QUẢ Q02 / Q08 / Q10 TRÊN CÙNG BỘ DỮ LIỆU PERF ---
+Q02 rows=350 | sample: CN01 | 8/29/2026 12:00:00 AM | 28 | 9996000 ;; CN05 | 11/16/2026 12:00:00 AM | 28 | 7504000 ;; CN01 | 1/26/2026 12:00:00 AM | 29 | 4350000
+Q08 rows=100 | sample: HH021 | 1000 | 1 ;; HH014 | 1000 | 1 ;; HH064 | 1000 | 1
+Q10 rows=100 | sample: HH001, HH002, HH003, HH004, HH005
+
+--- 6. NHẬN XÉT ---
+- Trên 500 dòng TON_KHO và đúng 100.500 dòng BIEN_DONG_KHO (500 NHAP_KHO + 100.000 XUAT_BAN), Q18 chạy hoàn tất trả 0 dòng lệch (đối soát khớp 100%).
+- Phép thử tiêm lệch bắt chính xác 1 dòng (KH01 | HH001 | 795 | 800) và trở về 0 dòng sau ROLLBACK.
+- Cảnh báo 'Null value is eliminated' xuất hiện không phải lỗi nếu có dòng TON_KHO không có biến động (trong tập này mọi cặp đều có biến động).
